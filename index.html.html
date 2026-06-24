@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lancaster House — Rent Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1F3864;--blue:#2E75B6;--lBlue:#D6E4F0;
+  --green:#1A6632;--greenL:#E2EFDA;--greenT:#375623;
+  --red:#C00000;--redL:#FCE4D6;
+  --amber:#7F6000;--amberL:#FFF2CC;
+  --purple:#4A235A;--purpleL:#EAD1DC;
+  --teal:#005f73;--tealL:#caf0f8;
+  --blueL:#DDEEFF;--blueT:#1F3864;
+  --orange:#C55A11;--white:#fff;
+  --grey:#f4f6f9;--border:#d0d8e4;--text:#1a1a2e;--muted:#6b7280;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#eef2f7;color:var(--text);font-size:14px}
+
+header{background:var(--navy);color:white;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.3);gap:16px;flex-wrap:wrap}
+header h1{font-size:19px;font-weight:700;letter-spacing:.4px}
+.subtitle{font-size:12px;opacity:.7;margin-top:2px}
+.header-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.save-info{text-align:center;font-size:11px}
+#saveIndicator{font-weight:600;color:rgba(255,255,255,.75);transition:color .3s}
+.btn-reset{padding:6px 14px;background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.3);border-radius:6px;font-size:11px;cursor:pointer;font-weight:600}
+.btn-reset:hover{background:rgba(255,255,255,.25)}
+.header-date{text-align:right;font-size:12px;opacity:.8}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;padding:14px 24px}
+.kpi{background:white;border-radius:10px;padding:12px 14px;border-left:4px solid var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.kpi.green{border-color:var(--green)}.kpi.red{border-color:var(--red)}
+.kpi.amber{border-color:var(--amber)}.kpi.teal{border-color:var(--teal)}
+.kpi.purple{border-color:var(--purple)}.kpi.orange{border-color:var(--orange)}
+.kpi-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:3px}
+.kpi-value{font-size:18px;font-weight:700;color:var(--navy)}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.kpi.green .kpi-value{color:var(--green)}.kpi.red .kpi-value{color:var(--red)}
+.kpi.amber .kpi-value{color:var(--amber)}.kpi.teal .kpi-value{color:var(--teal)}
+.kpi.purple .kpi-value{color:var(--purple)}.kpi.orange .kpi-value{color:var(--orange)}
+
+/* INFO BANNER */
+.info-banner{background:#e8f4e8;border-left:4px solid #1A6632;padding:9px 24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#1a3a1a;gap:16px;flex-wrap:wrap}
+
+/* TABS */
+.tabs{display:flex;gap:4px;padding:0 24px;border-bottom:2px solid var(--border);background:white}
+.tab{padding:10px 18px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;border-radius:6px 6px 0 0}
+.tab:hover{color:var(--navy);background:var(--grey)}
+.tab.active{color:var(--navy);border-bottom-color:var(--blue);background:white}
+
+.content{padding:18px 24px}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.toolbar input,.toolbar select{padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:white;color:var(--text);outline:none}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--blue)}
+.toolbar input[type="text"]{width:210px}
+.filter-count{font-size:12px;color:var(--muted);font-weight:600}
+.btn-add{margin-left:auto;display:flex;align-items:center;gap:6px;padding:9px 18px;background:var(--green);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.btn-add:hover{background:#145228}
+
+/* TABLE */
+.table-wrap{background:white;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+thead th{background:var(--navy);color:white;padding:10px 11px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+thead th.th-water{background:#005f73}
+thead th.th-wifi{background:#3d5a80}
+thead th.th-rent{background:#1a3a6b}
+tbody tr{border-bottom:1px solid #eef0f4;transition:background .15s}
+tbody tr:hover{background:#f8fafc}
+tbody td{padding:8px 11px;font-size:13px;vertical-align:middle}
+
+/* SECTION HEADER ROW IN TABLE */
+.section-row td{background:var(--lBlue);font-size:11px;font-weight:700;color:var(--navy);letter-spacing:.4px;padding:5px 11px;text-transform:uppercase}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.badge-paid{background:var(--greenL);color:var(--greenT)}
+.badge-overdue{background:var(--redL);color:var(--red)}
+.badge-notyet{background:var(--blueL);color:var(--blueT)}
+.badge-partial{background:var(--purpleL);color:var(--purple)}
+.badge-na{background:#f0f0f0;color:#999}
+.badge-water-ok{background:var(--tealL);color:var(--teal)}
+.badge-water-owed{background:var(--amberL);color:var(--amber)}
+.badge-wifi-ok{background:#e8f0fe;color:#3d5a80}
+.badge-wifi-owed{background:var(--purpleL);color:var(--purple)}
+
+/* INPUT */
+.inp-wrap{display:flex;align-items:center;gap:5px}
+.inp{width:82px;padding:4px 7px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;font-weight:600;text-align:right;outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--blue)}
+.inp.got{border-color:var(--green);background:var(--greenL)}
+.inp.got-w{border-color:var(--teal);background:var(--tealL)}
+.inp.got-f{border-color:#3d5a80;background:#e8f0fe}
+.btn-s{padding:4px 10px;background:var(--blue);color:white;border:none;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn-s:hover{background:var(--navy)}
+.btn-s.ws{background:var(--teal)}.btn-s.ws:hover{background:#004455}
+.btn-s.fs{background:#3d5a80}.btn-s.fs:hover{background:#2a3f5f}
+
+.out-cell{font-weight:700}
+.out-cell.zero{color:var(--green)}.out-cell.owed{color:var(--red)}
+.due-cell{font-size:11px;color:var(--muted);font-weight:600}
+.due-cell.ov{color:var(--red);font-weight:700}
+.due-cell.td{color:var(--orange);font-weight:700}
+
+.btn-edit{padding:3px 9px;background:#f0f4ff;color:var(--blue);border:1.5px solid var(--blue);border-radius:5px;font-size:10px;font-weight:600;cursor:pointer}
+.btn-edit:hover{background:var(--blue);color:white}
+.btn-del{padding:3px 9px;background:#fff0f0;color:var(--red);border:1.5px solid var(--red);border-radius:5px;font-size:10px;font-weight:600;cursor:pointer;margin-left:3px}
+.btn-del:hover{background:var(--red);color:white}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:16px;width:580px;max-width:95vw;box-shadow:0 8px 40px rgba(0,0,0,.3);overflow:hidden;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{background:var(--navy);color:white;padding:16px 22px;display:flex;align-items:center;justify-content:space-between}
+.modal-header h2{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;color:white;font-size:22px;cursor:pointer;opacity:.8;line-height:1;padding:0 4px}
+.modal-close:hover{opacity:1}
+.modal-body{padding:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-group.third{grid-column:auto}
+.form-section-label{grid-column:1/-1;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding:8px 0 2px;border-top:1px solid var(--border);margin-top:4px}
+label{font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select{padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,117,182,.1)}
+.form-hint{font-size:10px;color:var(--muted);margin-top:1px}
+.modal-footer{padding:14px 22px;background:#f8fafc;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+.btn-cancel{padding:8px 18px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-cancel:hover{border-color:var(--muted);color:var(--text)}
+.btn-submit{padding:8px 22px;background:var(--green);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+.btn-submit:hover{background:#145228}
+.btn-submit.editing{background:var(--blue)}.btn-submit.editing:hover{background:var(--navy)}
+
+/* CONFIRM */
+.confirm-modal{display:none;position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:1100;align-items:center;justify-content:center}
+.confirm-modal.open{display:flex}
+.confirm-box{background:white;border-radius:14px;width:360px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.25);padding:26px 22px;text-align:center;animation:slideUp .2s ease}
+.confirm-box .icon{font-size:38px;margin-bottom:10px}
+.confirm-box h3{font-size:16px;font-weight:700;margin-bottom:6px}
+.confirm-box p{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+.btn-confirm-del{padding:8px 22px;background:var(--red);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:white;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(80px);opacity:0;transition:all .3s ease;z-index:9999;max-width:340px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--green)}.toast.warning{background:var(--red)}
+
+/* DAILY */
+.day-block{background:white;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);overflow:hidden}
+.day-header{display:flex;align-items:center;padding:11px 16px;background:var(--navy);color:white;gap:14px}
+.day-header.today-hdr{background:var(--orange)}.day-header.past-hdr{background:#4a5568}.day-header.future-hdr{background:var(--blue)}
+.day-date{font-size:15px;font-weight:700;min-width:120px}
+.day-meta{font-size:11px;opacity:.85}
+.day-pills{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
+.day-pill{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(255,255,255,.2);color:white}
+.day-pill.gp{background:var(--greenL);color:var(--greenT)}.day-pill.rp{background:var(--redL);color:var(--red)}
+.day-rows table{width:100%}
+.day-rows tbody td{padding:8px 13px;font-size:12px}
+.day-sub{display:flex;align-items:center;padding:7px 14px;background:var(--lBlue);font-size:11px;font-weight:700;color:var(--navy);gap:18px;border-top:1px solid var(--border);flex-wrap:wrap}
+.no-due{padding:9px 16px;font-size:12px;color:#aaa;font-style:italic}
+
+/* CHASE */
+.chase-sec{margin-bottom:18px}
+.chase-title{font-size:13px;font-weight:700;color:white;padding:8px 14px;border-radius:8px 8px 0 0}
+.rt{background:var(--red)}.pt{background:var(--purple)}.at{background:var(--amber)}.tt{background:var(--teal)}.ft{background:#3d5a80}.bt{background:var(--blue)}
+.no-action{text-align:center;padding:40px;color:var(--muted);font-size:14px;background:white;border-radius:12px}
+.no-action .icon{font-size:36px;margin-bottom:8px}
+
+@media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:700px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏢 Lancaster House — Rent Manager</h1>
+    <div class="subtitle">June 2026 · Rent · Water Bill · WiFi · Real-time tracker</div>
+  </div>
+  <div class="header-right">
+    <div class="save-info">
+      <div id="saveIndicator">💾 Auto-saving to browser</div>
+      <div style="opacity:.55;margin-top:2px;font-size:10px">Data stays even if you close Chrome</div>
+    </div>
+    <button class="btn-reset" onclick="clearAllData()">↺ Reset</button>
+    <div class="header-date" id="headerDate"></div>
+  </div>
+</header>
+
+<!-- KPI CARDS -->
+<div class="kpi-grid">
+  <div class="kpi blue"><div class="kpi-label">Rent Expected</div><div class="kpi-value" id="kpiExp">—</div><div class="kpi-sub" id="kpiExpSub">—</div></div>
+  <div class="kpi green"><div class="kpi-label">Rent Collected</div><div class="kpi-value" id="kpiCol">—</div><div class="kpi-sub" id="kpiColSub">—</div></div>
+  <div class="kpi red"><div class="kpi-label">Rent Outstanding</div><div class="kpi-value" id="kpiOut">—</div><div class="kpi-sub" id="kpiOutSub">—</div></div>
+  <div class="kpi teal"><div class="kpi-label">Water Collected</div><div class="kpi-value" id="kpiWat">—</div><div class="kpi-sub" id="kpiWatSub">—</div></div>
+  <div class="kpi" style="border-color:#3d5a80"><div class="kpi-label">WiFi Collected</div><div class="kpi-value" id="kpiWif" style="color:#3d5a80">—</div><div class="kpi-sub" id="kpiWifSub">—</div></div>
+  <div class="kpi orange"><div class="kpi-label">Overdue</div><div class="kpi-value" id="kpiOv">—</div><div class="kpi-sub">Rent past due date</div></div>
+  <div class="kpi purple"><div class="kpi-label">Partial / Issues</div><div class="kpi-value" id="kpiPart">—</div><div class="kpi-sub">Need attention</div></div>
+</div>
+
+<div class="info-banner">
+  <span>💾 <strong>Auto-saved in this browser.</strong> Close and reopen — your data will still be here.</span>
+  <span>📤 <strong>Share with your boss:</strong> Email or WhatsApp this HTML file. Opens in any browser — no software needed.</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="all" onclick="switchTab(this)">All Tenants</div>
+  <div class="tab" data-tab="daily" onclick="switchTab(this)">📅 Daily Cash Flow</div>
+  <div class="tab" data-tab="chase" onclick="switchTab(this)">⚠️ Chase List</div>
+</div>
+
+<div class="content">
+  <div id="tab-all">
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍  Search flat or tenant..." oninput="renderAll()">
+      <select id="statusFilter" onchange="renderAll()">
+        <option value="">All Statuses</option>
+        <option value="Paid">✅ Rent Paid</option>
+        <option value="Overdue">🔴 Rent Overdue</option>
+        <option value="Not Yet Due">🔵 Not Yet Due</option>
+        <option value="Partial">🟣 Partial</option>
+        <option value="Water Overdue">💧 Water Overdue</option>
+        <option value="WiFi Overdue">📶 WiFi Overdue</option>
+      </select>
+      <span class="filter-count" id="filterCount"></span>
+      <button class="btn-add" onclick="openModal()">＋ Add New Tenant</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Flat</th>
+            <th rowspan="2">Tenant Name</th>
+            <th rowspan="2">Due Date</th>
+            <th colspan="3" class="th-rent" style="text-align:center;border-left:2px solid rgba(255,255,255,.3)">🏠 RENT</th>
+            <th colspan="3" class="th-water" style="text-align:center;border-left:2px solid rgba(255,255,255,.3)">💧 WATER BILL</th>
+            <th colspan="3" class="th-wifi" style="text-align:center;border-left:2px solid rgba(255,255,255,.3)">📶 WiFi</th>
+            <th rowspan="2">Rent Status</th>
+            <th rowspan="2">Notes</th>
+            <th rowspan="2">Actions</th>
+          </tr>
+          <tr>
+            <th class="th-rent" style="border-left:2px solid rgba(255,255,255,.3)">Due (£)</th>
+            <th class="th-rent">Received (£)</th>
+            <th class="th-rent">Outstanding</th>
+            <th class="th-water" style="border-left:2px solid rgba(255,255,255,.3)">Due (£)</th>
+            <th class="th-water">Received (£)</th>
+            <th class="th-water">Status</th>
+            <th class="th-wifi" style="border-left:2px solid rgba(255,255,255,.3)">Due (£)</th>
+            <th class="th-wifi">Received (£)</th>
+            <th class="th-wifi">Status</th>
+          </tr>
+        </thead>
+        <tbody id="allBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="tab-daily" style="display:none"><div id="dailyContainer"></div></div>
+  <div id="tab-chase" style="display:none"><div id="chaseContainer"></div></div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">➕ Add New Tenant</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <!-- Basic Info -->
+        <div class="form-section-label">🏠 Flat &amp; Tenant Details</div>
+        <div class="form-group">
+          <label>Flat Number *</label>
+          <input type="text" id="fFlat" placeholder="e.g. Flat 44">
+        </div>
+        <div class="form-group">
+          <label>Due Date (Day of Month)</label>
+          <input type="number" id="fDay" placeholder="e.g. 1" min="1" max="31">
+          <span class="form-hint">Leave blank if no fixed date</span>
+        </div>
+        <div class="form-group full">
+          <label>Tenant Full Name *</label>
+          <input type="text" id="fName" placeholder="e.g. John Smith">
+        </div>
+
+        <!-- Rent -->
+        <div class="form-section-label">💷 Rent</div>
+        <div class="form-group">
+          <label>Monthly Rent Due (£) *</label>
+          <input type="number" id="fRent" placeholder="e.g. 650" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Rent Received (£)</label>
+          <input type="number" id="fReceived" placeholder="0.00" min="0" step="0.01">
+        </div>
+
+        <!-- Water -->
+        <div class="form-section-label">💧 Water Bill</div>
+        <div class="form-group">
+          <label>Water Bill Due (£)</label>
+          <input type="number" id="fWaterDue" placeholder="e.g. 40" min="0" step="0.01">
+          <span class="form-hint">Leave blank if N/A</span>
+        </div>
+        <div class="form-group">
+          <label>Water Received (£)</label>
+          <input type="number" id="fWaterRec" placeholder="0.00" min="0" step="0.01">
+        </div>
+
+        <!-- WiFi -->
+        <div class="form-section-label">📶 WiFi</div>
+        <div class="form-group">
+          <label>WiFi Due (£)</label>
+          <input type="number" id="fWifiDue" placeholder="e.g. 33" min="0" step="0.01">
+          <span class="form-hint">Leave blank if N/A</span>
+        </div>
+        <div class="form-group">
+          <label>WiFi Received (£)</label>
+          <input type="number" id="fWifiRec" placeholder="0.00" min="0" step="0.01">
+        </div>
+
+        <!-- Notes -->
+        <div class="form-section-label">📝 Notes</div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <input type="text" id="fNotes" placeholder="e.g. Will pay direct debit, parking overdue...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" id="modalSubmitBtn" onclick="submitTenant()">Add Tenant</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-modal" id="confirmModal">
+  <div class="confirm-box">
+    <div class="icon">🗑️</div>
+    <h3>Remove Tenant?</h3>
+    <p id="confirmMsg">Are you sure?</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">Yes, Remove</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TODAY = new Date(2026,5,24);
+let editingIdx=null, deletingIdx=null;
+const STORE='lancaster_v3_june2026';
+
+// ── DEFAULT DATA ──────────────────────────────────────────────────
+// Each tenant: flat,name,day,rent,received,waterDue,waterRec,wifiDue,wifiRec,notes
+const DEFAULT_TENANTS=[
+  {flat:"Flat 1",  name:"Grace Emily Robson",        day:30,  rent:650,received:0,     waterDue:0,  waterRec:0,  wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 2",  name:"Grzegorz Wojciech Zach",     day:25,  rent:650,received:0,     waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 3",  name:"Ryan Rowlandson",            day:30,  rent:650,received:0,     waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:""},
+  {flat:"Flat 8",  name:"Evans Assumang",             day:null,rent:650,received:650,   waterDue:0,  waterRec:0,  wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 9",  name:"Keith Maxwell Murray",       day:20,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 10", name:"Amir Umran John Money-Khan", day:25,  rent:650,received:0,     waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:""},
+  {flat:"Flat 11", name:"Alexander James Gustard",    day:18,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 12", name:"Morgan James Humphrey",      day:18,  rent:650,received:650,   waterDue:20, waterRec:20, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 13", name:"Michelle Linda Cannon",      day:25,  rent:650,received:0,     waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 14", name:"Olivia Noel McEvoy",         day:6,   rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 15", name:"Colin Norman Maddox",        day:6,   rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 16", name:"Atlanta Tanya Ardley",       day:10,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 17", name:"Ava Mae Cobb",               day:14,  rent:640,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:"Will pay direct debit every month"},
+  {flat:"Flat 18", name:"Abbi Johnstone",             day:1,   rent:695,received:695,   waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:"PARKING OVERDUE"},
+  {flat:"Flat 19", name:"Sean Andre Kruger",          day:14,  rent:640,received:640,   waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:""},
+  {flat:"Flat 20", name:"Abida Ali",                  day:null,rent:650,received:256.32,waterDue:0,  waterRec:0,  wifiDue:0,  wifiRec:0,  notes:"Partial payment only"},
+  {flat:"Flat 21", name:"James Alexander Strong",     day:14,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:"Will pay direct debit every month"},
+  {flat:"Flat 22", name:"Heather Kydd",               day:14,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:"Will pay direct debit every month"},
+  {flat:"Flat 23", name:"Mark Thomas Richardson",     day:30,  rent:650,received:0,     waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:"£24 referencing fee paid"},
+  {flat:"Flat 24", name:"Jamchide Ghomi",             day:20,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 25", name:"Ebunoluwa Elizabeth Teriba", day:20,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:"Will pay direct debit every month"},
+  {flat:"Flat 26", name:"Karl James Slatter",         day:1,   rent:550,received:550,   waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:"Rent due 7th of every month"},
+  {flat:"Flat 27", name:"Lisa Hutchison",             day:24,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:"Will pay direct debit every month"},
+  {flat:"Flat 28", name:"Tarnia Amber Hastings",      day:17,  rent:650,received:650,   waterDue:40, waterRec:0,  wifiDue:0,  wifiRec:0,  notes:"WATER OVERDUE"},
+  {flat:"Flat 29", name:"Jamchide Ghomi",             day:17,  rent:650,received:0,     waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:"Rent due 25th of every month"},
+  {flat:"Flat 30", name:"Ryan Grant",                 day:18,  rent:650,received:650,   waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:""},
+  {flat:"Flat 32A",name:"Adam Rawf",                  day:17,  rent:500,received:500,   waterDue:40, waterRec:0,  wifiDue:0,  wifiRec:0,  notes:"WATER OVERDUE"},
+  {flat:"Flat 34", name:"Charlotte Julie May",        day:6,   rent:750,received:750,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 35", name:"John George Lavender",       day:6,   rent:750,received:750,   waterDue:40, waterRec:40, wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 39", name:"Joshua Ethan Layzell",       day:6,   rent:750,received:750,   waterDue:40, waterRec:40, wifiDue:33, wifiRec:33, notes:""},
+  {flat:"Flat 41", name:"Amy Grace Spencer",          day:null,rent:695,received:695,   waterDue:0,  waterRec:0,  wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 42", name:"Michael Ayomikun Mati",      day:null,rent:750,received:750,   waterDue:0,  waterRec:0,  wifiDue:0,  wifiRec:0,  notes:""},
+  {flat:"Flat 43", name:"Rosie Sloane",               day:4,   rent:750,received:750,   waterDue:40, waterRec:0,  wifiDue:0,  wifiRec:0,  notes:"WATER OVERDUE"},
+];
+
+let tenants=JSON.parse(JSON.stringify(DEFAULT_TENANTS));
+
+// ── STORAGE ───────────────────────────────────────────────────────
+function saveData(){
+  try{
+    localStorage.setItem(STORE,JSON.stringify(tenants));
+    const el=document.getElementById('saveIndicator');
+    if(el){el.textContent='✓ Saved '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      el.style.color='#90ee90';clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent='💾 Auto-saving to browser';el.style.color='';},3000);}
+  }catch(e){}
+}
+function loadData(){
+  try{const s=localStorage.getItem(STORE);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length){tenants=p;return true;}}}catch(e){}
+  return false;
+}
+function clearAllData(){
+  if(!confirm('Reset ALL data back to the original? All your changes will be lost.'))return;
+  localStorage.removeItem(STORE);location.reload();
+}
+
+// ── SORT ─────────────────────────────────────────────────────────
+function sortTenants(){
+  tenants.sort((a,b)=>{
+    if(a.day===null&&b.day===null)return a.flat.localeCompare(b.flat);
+    if(a.day===null)return 1;if(b.day===null)return -1;
+    if(a.day!==b.day)return a.day-b.day;
+    return a.flat.localeCompare(b.flat);
+  });
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────
+function getRentStatus(t){
+  const due=t.day?new Date(2026,5,t.day):null;
+  if(t.received>=t.rent)return'Paid';
+  if(t.received>0)return'Partial';
+  if(!due)return'Paid';
+  if(due<TODAY)return'Overdue';
+  return'Not Yet Due';
+}
+function getWaterStatus(t){
+  if(!t.waterDue||t.waterDue===0)return'N/A';
+  if(t.waterRec>=t.waterDue)return'Received';
+  if(t.waterRec>0)return'Partial';
+  return'Overdue';
+}
+function getWifiStatus(t){
+  if(!t.wifiDue||t.wifiDue===0)return'N/A';
+  if(t.wifiRec>=t.wifiDue)return'Received';
+  if(t.wifiRec>0)return'Partial';
+  return'Overdue';
+}
+function fmt(n){return'£'+Number(n).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtS(n){return n===0?'':fmt(n);}
+
+function rentBadge(s){
+  const m={Paid:'badge-paid',Overdue:'badge-overdue','Not Yet Due':'badge-notyet',Partial:'badge-partial'};
+  return`<span class="badge ${m[s]||''}">${s}</span>`;
+}
+function waterBadge(s){
+  if(s==='N/A')return`<span class="badge badge-na">N/A</span>`;
+  if(s==='Received')return`<span class="badge badge-water-ok">✓ Received</span>`;
+  if(s==='Partial')return`<span class="badge badge-water-owed">Part paid</span>`;
+  return`<span class="badge badge-water-owed">⚠ Overdue</span>`;
+}
+function wifiBadge(s){
+  if(s==='N/A')return`<span class="badge badge-na">N/A</span>`;
+  if(s==='Received')return`<span class="badge badge-wifi-ok">✓ Received</span>`;
+  if(s==='Partial')return`<span class="badge badge-wifi-owed">Part paid</span>`;
+  return`<span class="badge badge-wifi-owed">⚠ Overdue</span>`;
+}
+function dueDateHtml(t){
+  if(!t.day)return'<span class="due-cell" style="color:#aaa">No fixed date</span>';
+  const d=new Date(2026,5,t.day);
+  const str=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  let cls='due-cell';
+  if(d<TODAY)cls+=' ov';
+  else if(d.toDateString()===TODAY.toDateString())cls+=' td';
+  return`<span class="${cls}">${str}</span>`;
+}
+function actionNote(t){
+  const rs=getRentStatus(t),ws=getWaterStatus(t),fs=getWifiStatus(t);
+  const issues=[];
+  if(rs==='Overdue')issues.push(`<span style="color:var(--red);font-weight:700">⚠ Rent overdue</span>`);
+  if(rs==='Partial')issues.push(`<span style="color:var(--purple);font-weight:700">⚠ Rent balance ${fmt(t.rent-t.received)}</span>`);
+  if(ws==='Overdue'||ws==='Partial')issues.push(`<span style="color:var(--teal);font-weight:700">⚠ Water overdue</span>`);
+  if(fs==='Overdue'||fs==='Partial')issues.push(`<span style="color:#3d5a80;font-weight:700">⚠ WiFi overdue</span>`);
+  if(t.notes.includes('PARKING OVERDUE'))issues.push(`<span style="color:var(--amber);font-weight:700">⚠ Parking</span>`);
+  if(issues.length)return issues.join(' · ');
+  if(rs==='Not Yet Due')return`<span style="color:var(--blueT)">Due ${new Date(2026,5,t.day).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</span>`;
+  return`<span style="color:var(--green)">✓ All received</span>`;
+}
+
+// ── KPI ──────────────────────────────────────────────────────────
+function updateKPIs(){
+  const exp=tenants.reduce((a,t)=>a+t.rent,0);
+  const col=tenants.reduce((a,t)=>a+t.received,0);
+  const out=exp-col;
+  const paid=tenants.filter(t=>getRentStatus(t)==='Paid').length;
+  const ov=tenants.filter(t=>getRentStatus(t)==='Overdue').length;
+  const ny=tenants.filter(t=>getRentStatus(t)==='Not Yet Due').length;
+  const part=tenants.filter(t=>getRentStatus(t)==='Partial').length;
+  const watExp=tenants.reduce((a,t)=>a+(t.waterDue||0),0);
+  const watCol=tenants.reduce((a,t)=>a+(t.waterRec||0),0);
+  const watOv=tenants.filter(t=>getWaterStatus(t)==='Overdue').length;
+  const wifExp=tenants.reduce((a,t)=>a+(t.wifiDue||0),0);
+  const wifCol=tenants.reduce((a,t)=>a+(t.wifiRec||0),0);
+  const wifOv=tenants.filter(t=>getWifiStatus(t)==='Overdue').length;
+  const issues=ov+part+watOv+wifOv;
+
+  document.getElementById('kpiExp').textContent=fmt(exp);
+  document.getElementById('kpiExpSub').textContent=`${tenants.length} tenants · June 2026`;
+  document.getElementById('kpiCol').textContent=fmt(col);
+  document.getElementById('kpiColSub').textContent=`${paid} paid · ${(col/exp*100).toFixed(1)}%`;
+  document.getElementById('kpiOut').textContent=fmt(out);
+  document.getElementById('kpiOutSub').textContent=`${ov} overdue · ${part} partial`;
+  document.getElementById('kpiWat').textContent=fmt(watCol);
+  document.getElementById('kpiWatSub').textContent=`of ${fmt(watExp)} · ${watOv>0?watOv+' overdue':'all ok'}`;
+  document.getElementById('kpiWif').textContent=fmt(wifCol);
+  document.getElementById('kpiWifSub').textContent=`of ${fmt(wifExp)} · ${wifOv>0?wifOv+' overdue':'all ok'}`;
+  document.getElementById('kpiOv').textContent=ov+' flat'+(ov!==1?'s':'');
+  document.getElementById('kpiPart').textContent=issues+' issue'+(issues!==1?'s':'');
+  document.getElementById('headerDate').innerHTML=
+    `<div>${TODAY.toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</div>
+     <div style="margin-top:3px;font-size:11px">Rent: ${(col/exp*100).toFixed(1)}% collected · ${tenants.length} tenants</div>`;
+}
+
+// ── SAVE PAYMENT ─────────────────────────────────────────────────
+function saveField(idx,field,inputId){
+  const el=document.getElementById(inputId);
+  if(!el)return;
+  const val=parseFloat(el.value);
+  if(isNaN(val)||val<0){showToast('Enter a valid amount','warning');return;}
+  tenants[idx][field]=val;
+  const t=tenants[idx];
+  const label=field==='received'?'Rent':field==='waterRec'?'Water':'WiFi';
+  refreshAll();
+  showToast(`✓ ${t.flat} — ${label} updated · Status: ${getRentStatus(t)}`,'success');
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal(idx){
+  editingIdx=idx!==undefined?idx:null;
+  const isEdit=editingIdx!==null;
+  document.getElementById('modalTitle').textContent=isEdit?'✏️ Edit Tenant':'➕ Add New Tenant';
+  const btn=document.getElementById('modalSubmitBtn');
+  btn.textContent=isEdit?'Save Changes':'Add Tenant';
+  btn.className='btn-submit'+(isEdit?' editing':'');
+  const t=isEdit?tenants[idx]:{};
+  document.getElementById('fFlat').value    =t.flat||'';
+  document.getElementById('fName').value    =t.name||'';
+  document.getElementById('fDay').value     =t.day||'';
+  document.getElementById('fRent').value    =t.rent||'';
+  document.getElementById('fReceived').value=t.received||'';
+  document.getElementById('fWaterDue').value=t.waterDue||'';
+  document.getElementById('fWaterRec').value=t.waterRec||'';
+  document.getElementById('fWifiDue').value =t.wifiDue||'';
+  document.getElementById('fWifiRec').value =t.wifiRec||'';
+  document.getElementById('fNotes').value   =t.notes||'';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('fFlat').focus(),100);
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');editingIdx=null;}
+
+function submitTenant(){
+  const flat=document.getElementById('fFlat').value.trim();
+  const name=document.getElementById('fName').value.trim();
+  const dayV=document.getElementById('fDay').value.trim();
+  const rentV=document.getElementById('fRent').value.trim();
+  if(!flat){flashInput('fFlat','Flat number is required');return;}
+  if(!name){flashInput('fName','Tenant name is required');return;}
+  if(!rentV){flashInput('fRent','Rent amount is required');return;}
+  const day=dayV?parseInt(dayV):null;
+  const rent=parseFloat(rentV);
+  if(isNaN(rent)||rent<=0){flashInput('fRent','Enter a valid rent');return;}
+  if(day&&(day<1||day>31)){flashInput('fDay','Day must be 1–31');return;}
+  const rec=parseFloat(document.getElementById('fReceived').value)||0;
+  const wDue=parseFloat(document.getElementById('fWaterDue').value)||0;
+  const wRec=parseFloat(document.getElementById('fWaterRec').value)||0;
+  const fDue=parseFloat(document.getElementById('fWifiDue').value)||0;
+  const fRec=parseFloat(document.getElementById('fWifiRec').value)||0;
+  const notes=document.getElementById('fNotes').value.trim();
+  const entry={flat,name,day,rent,received:rec,waterDue:wDue,waterRec:wRec,wifiDue:fDue,wifiRec:fRec,notes};
+  if(editingIdx!==null){
+    tenants[editingIdx]=entry;showToast(`✓ ${flat} updated`,'success');
+  } else {
+    if(tenants.find(t=>t.flat.toLowerCase()===flat.toLowerCase())){flashInput('fFlat',flat+' already exists');return;}
+    tenants.push(entry);showToast(`✓ ${flat} — ${name} added`,'success');
+  }
+  closeModal();refreshAll();
+}
+function flashInput(id,msg){
+  const el=document.getElementById(id);
+  el.style.borderColor='var(--red)';el.style.background='#fff5f5';el.focus();
+  showToast(msg,'warning');setTimeout(()=>{el.style.borderColor='';el.style.background='';},2000);
+}
+
+// ── DELETE ────────────────────────────────────────────────────────
+function askDelete(idx){
+  deletingIdx=idx;
+  document.getElementById('confirmMsg').textContent=`Remove ${tenants[idx].flat} — ${tenants[idx].name}? This cannot be undone.`;
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm(){document.getElementById('confirmModal').classList.remove('open');deletingIdx=null;}
+function confirmDelete(){
+  if(deletingIdx===null)return;
+  const name=tenants[deletingIdx].flat;
+  tenants.splice(deletingIdx,1);closeConfirm();refreshAll();
+  showToast(name+' removed','warning');
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────
+function renderAll(){
+  const search=document.getElementById('searchInput').value.toLowerCase();
+  const filt=document.getElementById('statusFilter').value;
+  const filtered=tenants.filter(t=>{
+    const rs=getRentStatus(t),ws=getWaterStatus(t),fs=getWifiStatus(t);
+    const match=(t.flat+t.name).toLowerCase().includes(search);
+    let sf=true;
+    if(filt==='Paid')sf=rs==='Paid';
+    else if(filt==='Overdue')sf=rs==='Overdue';
+    else if(filt==='Not Yet Due')sf=rs==='Not Yet Due';
+    else if(filt==='Partial')sf=rs==='Partial';
+    else if(filt==='Water Overdue')sf=ws==='Overdue';
+    else if(filt==='WiFi Overdue')sf=fs==='Overdue';
+    return match&&sf;
+  });
+  document.getElementById('filterCount').textContent=`Showing ${filtered.length} of ${tenants.length} tenants`;
+
+  document.getElementById('allBody').innerHTML=filtered.map(t=>{
+    const idx=tenants.indexOf(t);
+    const rs=getRentStatus(t),ws=getWaterStatus(t),fs=getWifiStatus(t);
+    const rOut=t.rent-t.received;
+    const wOut=t.waterDue-t.waterRec;
+    const fOut=t.wifiDue-t.wifiRec;
+    return`<tr>
+      <td><strong>${t.flat}</strong></td>
+      <td style="white-space:nowrap">${t.name}</td>
+      <td>${dueDateHtml(t)}</td>
+      <td style="border-left:2px solid #e0e8f0"><strong>${fmt(t.rent)}</strong></td>
+      <td>
+        <div class="inp-wrap">
+          <input class="inp ${t.received>0?'got':''}" id="r${idx}" type="number" min="0" step="0.01"
+                 value="${t.received||''}" placeholder="0.00"
+                 onkeydown="if(event.key==='Enter')saveField(${idx},'received','r${idx}')">
+          <button class="btn-s" onclick="saveField(${idx},'received','r${idx}')">Save</button>
+        </div>
+      </td>
+      <td class="${rOut<=0?'out-cell zero':'out-cell owed'}">${rOut>0?fmt(rOut):'✓ Nil'}</td>
+      <td style="border-left:2px solid #e0e8f0">${t.waterDue>0?fmt(t.waterDue):'<span style="color:#ccc">N/A</span>'}</td>
+      <td>
+        ${t.waterDue>0?`<div class="inp-wrap">
+          <input class="inp ${t.waterRec>0?'got-w':''}" id="w${idx}" type="number" min="0" step="0.01"
+                 value="${t.waterRec||''}" placeholder="0.00"
+                 onkeydown="if(event.key==='Enter')saveField(${idx},'waterRec','w${idx}')">
+          <button class="btn-s ws" onclick="saveField(${idx},'waterRec','w${idx}')">Save</button>
+        </div>`:'<span style="color:#ccc;font-size:12px">N/A</span>'}
+      </td>
+      <td>${waterBadge(ws)}</td>
+      <td style="border-left:2px solid #e0e8f0">${t.wifiDue>0?fmt(t.wifiDue):'<span style="color:#ccc">N/A</span>'}</td>
+      <td>
+        ${t.wifiDue>0?`<div class="inp-wrap">
+          <input class="inp ${t.wifiRec>0?'got-f':''}" id="f${idx}" type="number" min="0" step="0.01"
+                 value="${t.wifiRec||''}" placeholder="0.00"
+                 onkeydown="if(event.key==='Enter')saveField(${idx},'wifiRec','f${idx}')">
+          <button class="btn-s fs" onclick="saveField(${idx},'wifiRec','f${idx}')">Save</button>
+        </div>`:'<span style="color:#ccc;font-size:12px">N/A</span>'}
+      </td>
+      <td>${wifiBadge(fs)}</td>
+      <td>${rentBadge(rs)}</td>
+      <td style="font-size:11px;min-width:120px">${actionNote(t)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-edit" onclick="openModal(${idx})">✏️</button>
+        <button class="btn-del"  onclick="askDelete(${idx})">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── RENDER DAILY ──────────────────────────────────────────────────
+function renderDaily(){
+  const c=document.getElementById('dailyContainer');
+  let html='',running=0;
+  for(let d=1;d<=30;d++){
+    const date=new Date(2026,5,d);
+    const isToday=date.toDateString()===TODAY.toDateString();
+    const isPast=date<TODAY;
+    const ds=date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    const dn=date.toLocaleDateString('en-GB',{weekday:'long'});
+    const dt=tenants.filter(t=>t.day===d);
+    const hc=isToday?'today-hdr':(isPast?'past-hdr':'future-hdr');
+    const dExp=dt.reduce((a,t)=>a+t.rent,0);
+    const dCol=dt.reduce((a,t)=>a+t.received,0);
+    const dWat=dt.reduce((a,t)=>a+(t.waterRec||0),0);
+    const dWif=dt.reduce((a,t)=>a+(t.wifiRec||0),0);
+    running+=dCol;
+    const pills=dt.length?`
+      <span class="day-pill">${dt.length} flat${dt.length!==1?'s':''} due</span>
+      <span class="day-pill">Rent exp: ${fmt(dExp)}</span>
+      <span class="day-pill ${dCol>=dExp?'gp':'rp'}">${dCol>=dExp?'✓ All received':'Owed: '+fmt(dExp-dCol)}</span>
+      ${dWat>0?`<span class="day-pill" style="background:var(--tealL);color:var(--teal)">💧 ${fmt(dWat)}</span>`:''}
+      ${dWif>0?`<span class="day-pill" style="background:#e8f0fe;color:#3d5a80">📶 ${fmt(dWif)}</span>`:''}
+    `:'<span class="day-pill" style="opacity:.5">No rent due</span>';
+    html+=`<div class="day-block">
+      <div class="day-header ${hc}">
+        <div>
+          <div class="day-date">${isToday?'📍 TODAY — ':''}${ds}</div>
+          <div class="day-meta">${dn}${isToday?' · Running total: '+fmt(running):''}</div>
+        </div>
+        <div class="day-pills">${pills}</div>
+      </div>`;
+    if(!dt.length){html+=`<div class="no-due">No rent payments due this day</div>`;}
+    else{
+      html+=`<div class="day-rows"><table>
+        <thead><tr style="background:#f8fafc">
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase">Flat</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase">Tenant</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--navy);text-transform:uppercase">Rent Due</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--navy);text-transform:uppercase">Rent Received</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--teal);text-transform:uppercase">💧 Water</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--teal);text-transform:uppercase">Water Received</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:#3d5a80;text-transform:uppercase">📶 WiFi</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:#3d5a80;text-transform:uppercase">WiFi Received</th>
+          <th style="padding:7px 13px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase">Status</th>
+        </tr></thead><tbody>`;
+      dt.forEach(t=>{
+        const idx=tenants.indexOf(t);const rs=getRentStatus(t);const rOut=t.rent-t.received;
+        html+=`<tr>
+          <td><strong>${t.flat}</strong></td><td>${t.name}</td>
+          <td><strong>${fmt(t.rent)}</strong></td>
+          <td><div class="inp-wrap">
+            <input class="inp ${t.received>0?'got':''}" id="dr${idx}" type="number" min="0" step="0.01"
+                   value="${t.received||''}" placeholder="0.00"
+                   onkeydown="if(event.key==='Enter')saveField(${idx},'received','dr${idx}')">
+            <button class="btn-s" onclick="saveField(${idx},'received','dr${idx}')">Save</button>
+          </div></td>
+          <td>${t.waterDue>0?fmt(t.waterDue):'<span style="color:#ccc">N/A</span>'}</td>
+          <td>${t.waterDue>0?`<div class="inp-wrap">
+            <input class="inp ${t.waterRec>0?'got-w':''}" id="dw${idx}" type="number" min="0" step="0.01"
+                   value="${t.waterRec||''}" placeholder="0.00"
+                   onkeydown="if(event.key==='Enter')saveField(${idx},'waterRec','dw${idx}')">
+            <button class="btn-s ws" onclick="saveField(${idx},'waterRec','dw${idx}')">Save</button>
+          </div>`:'<span style="color:#ccc">N/A</span>'}</td>
+          <td>${t.wifiDue>0?fmt(t.wifiDue):'<span style="color:#ccc">N/A</span>'}</td>
+          <td>${t.wifiDue>0?`<div class="inp-wrap">
+            <input class="inp ${t.wifiRec>0?'got-f':''}" id="df${idx}" type="number" min="0" step="0.01"
+                   value="${t.wifiRec||''}" placeholder="0.00"
+                   onkeydown="if(event.key==='Enter')saveField(${idx},'wifiRec','df${idx}')">
+            <button class="btn-s fs" onclick="saveField(${idx},'wifiRec','df${idx}')">Save</button>
+          </div>`:'<span style="color:#ccc">N/A</span>'}</td>
+          <td>${rentBadge(rs)}</td>
+        </tr>`;
+      });
+      html+=`</tbody></table></div>
+      <div class="day-sub">
+        <span>Rent exp <strong>${fmt(dExp)}</strong></span>
+        <span>Collected <strong style="color:var(--green)">${fmt(dCol)}</strong></span>
+        ${dExp>dCol?`<span>Owed <strong style="color:var(--red)">${fmt(dExp-dCol)}</strong></span>`:'<span style="color:var(--green)">✓ Rent full</span>'}
+        ${dWat>0?`<span style="color:var(--teal)">💧 ${fmt(dWat)}</span>`:''}
+        ${dWif>0?`<span style="color:#3d5a80">📶 ${fmt(dWif)}</span>`:''}
+        <span style="margin-left:auto">Running: <strong>${fmt(running)}</strong></span>
+      </div>`;
+    }
+    html+=`</div>`;
+  }
+  c.innerHTML=html;
+}
+
+// ── RENDER CHASE ──────────────────────────────────────────────────
+function renderChase(){
+  const c=document.getElementById('chaseContainer');
+  const rentOv   =tenants.filter(t=>getRentStatus(t)==='Overdue');
+  const rentPart  =tenants.filter(t=>getRentStatus(t)==='Partial');
+  const waterOv   =tenants.filter(t=>getWaterStatus(t)==='Overdue');
+  const wifiOv    =tenants.filter(t=>getWifiStatus(t)==='Overdue');
+  const notyet    =tenants.filter(t=>getRentStatus(t)==='Not Yet Due');
+  const all=[...rentOv,...rentPart,...waterOv,...wifiOv,...notyet];
+  if(!all.length){c.innerHTML=`<div class="no-action"><div class="icon">🎉</div>All payments received — nothing to chase!</div>`;return;}
+
+  function block(list,title,cls,colLabel,field,recField,pfx){
+    if(!list.length)return'';
+    const rows=list.map(t=>{
+      const idx=tenants.indexOf(t);
+      const rs=getRentStatus(t),ws=getWaterStatus(t),fs=getWifiStatus(t);
+      const due=t.day?new Date(2026,5,t.day).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}):'No date';
+      const dueAmt=field==='received'?t.rent:field==='waterRec'?t.waterDue:t.wifiDue;
+      const recAmt=t[recField]||0;
+      const out=dueAmt-recAmt;
+      let action='';
+      if(field==='received'){
+        if(rs==='Overdue')action=`<span style="color:var(--red);font-weight:700">⚠ CHASE NOW</span>`;
+        else if(rs==='Partial')action=`<span style="color:var(--purple);font-weight:700">⚠ Balance ${fmt(out)}</span>`;
+        else action=`<span style="color:var(--blue)">📅 Due ${due}</span>`;
+      } else if(field==='waterRec'){
+        action=`<span style="color:var(--teal);font-weight:700">⚠ Send water reminder</span>`;
+      } else {
+        action=`<span style="color:#3d5a80;font-weight:700">⚠ Chase WiFi payment</span>`;
+      }
+      const iCls=field==='received'?`${recAmt>0?'got':''}`:(field==='waterRec'?`${recAmt>0?'got-w':''}`:`${recAmt>0?'got-f':''}`);
+      const bCls=field==='received'?'btn-s':(field==='waterRec'?'btn-s ws':'btn-s fs');
+      return`<tr>
+        <td><strong>${t.flat}</strong></td><td>${t.name}</td>
+        <td style="font-size:11px;color:var(--muted)">${due}</td>
+        <td><strong>${fmt(dueAmt)}</strong></td>
+        <td><div class="inp-wrap">
+          <input class="inp ${iCls}" id="${pfx}${idx}" type="number" min="0" step="0.01"
+                 value="${recAmt||''}" placeholder="0.00"
+                 onkeydown="if(event.key==='Enter')saveField(${idx},'${recField}','${pfx}${idx}')">
+          <button class="${bCls}" onclick="saveField(${idx},'${recField}','${pfx}${idx}')">Save</button>
+        </div></td>
+        <td class="${out<=0?'out-cell zero':'out-cell owed'}">${out>0?fmt(out):'✓ Nil'}</td>
+        <td>${action}</td>
+        <td><button class="btn-edit" onclick="openModal(${idx})">✏️ Edit</button></td>
+      </tr>`;
+    }).join('');
+    return`<div class="chase-sec">
+      <div class="chase-title ${cls}">${title} (${list.length})</div>
+      <div class="table-wrap" style="border-radius:0 0 12px 12px">
+        <table><thead><tr>
+          <th>Flat</th><th>Tenant</th><th>Due Date</th><th>${colLabel} Due</th>
+          <th>Enter Received (£)</th><th>Outstanding</th><th>Action</th><th></th>
+        </tr></thead><tbody>${rows}</tbody></table>
+      </div></div>`;
+  }
+
+  c.innerHTML=
+    block(rentOv,  '🔴 Rent Overdue — Chase Immediately','rt','Rent','received','received','cr')+
+    block(rentPart,'🟣 Partial Rent — Request Balance',   'pt','Rent','received','received','cp')+
+    block(waterOv, '💧 Water Bill Overdue',               'tt','Water','waterRec','waterRec','cw')+
+    block(wifiOv,  '📶 WiFi Overdue',                     'ft','WiFi','wifiRec','wifiRec','cf')+
+    block(notyet,  '🔵 Not Yet Due — Upcoming',           'bt','Rent','received','received','cn');
+}
+
+// ── TABS ─────────────────────────────────────────────────────────
+function switchTab(el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.style.display='none');
+  el.classList.add('active');
+  document.getElementById('tab-'+el.dataset.tab).style.display='block';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+(type==='warning'?'warning':'success');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',3200);
+}
+
+// ── OVERLAY CLOSE ────────────────────────────────────────────────
+document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+document.getElementById('confirmModal').addEventListener('click',function(e){if(e.target===this)closeConfirm();});
+
+// ── REFRESH ──────────────────────────────────────────────────────
+function refreshAll(){sortTenants();saveData();updateKPIs();renderAll();renderDaily();renderChase();}
+
+// ── INIT ─────────────────────────────────────────────────────────
+const wasLoaded=loadData();
+sortTenants();
+updateKPIs();renderAll();renderDaily();renderChase();
+if(wasLoaded)showToast('✓ Your saved data has been restored','success');
+</script>
+</body>
+</html>
